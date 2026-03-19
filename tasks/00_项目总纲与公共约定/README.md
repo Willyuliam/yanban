@@ -159,12 +159,18 @@ yanban/
 }
 ```
 
+补充约定：
+- `stream_chunk` 只用于流式文本片段；
+- `stream_end` 必须返回完整的持久化消息对象，前端直接落库与渲染，不自行拼装最终结构；
+- 业务日期、提醒、免打扰、复习日期和日报周报边界统一按 `Asia/Shanghai` 解释，数据库 `DATETIME` 可使用 UTC 存储。
+
 ## 6. 认证方式
 
 - 使用 JWT (JSON Web Token)
 - 登录成功后返回 access_token 和 refresh_token
 - 桌面端在所有 HTTP 请求 Header 中携带 `Authorization: Bearer <token>`
 - WebSocket 连接时通过 query 参数 `?token=<access_token>` 鉴权
+- access_token 过期后，客户端先调用 `POST /auth/refresh`（请求体传 `refresh_token`）换取新的 access_token，再重试 HTTP 请求或重连 WebSocket
 
 ## 7. 多智能体协议约定
 
@@ -195,9 +201,9 @@ class AgentResponse:
     text: str                   # 回复文本
     persona: str                # 前台角色标识
     agent_name: str             # 执行Agent名
-    cards: list[CardPayload]    # 卡片列表(计划/错题/复习等)
-    actions: list[ActionItem]   # 可选动作按钮
-    side_effects: list[SideEffect]  # 副作用(如写入错题、创建复习任务)
+    cards: list[CardPayload]    # 卡片列表，最终写入 message.payload.cards
+    actions: list[ActionItem]   # 需用户确认的可选动作按钮
+    side_effects: list[SideEffect]  # 无需用户确认的内部副作用
     stream: bool                # 是否流式输出
 ```
 
@@ -209,6 +215,8 @@ class AgentResponse:
 | 截图答疑/多模态 | 多模态模型 | MODEL_MULTIMODAL |
 
 ## 8. 任务文件阅读指南
+
+除本 README 外，默认还应同时阅读同目录下的 `实现补充规范.md`。该文件用于补齐卡片协议、异步任务、幂等、失败降级、后台认证和 Windows 稳定性等实现细节。
 
 每个任务文件包含以下结构：
 1. **模块定位**：该模块在系统中的角色

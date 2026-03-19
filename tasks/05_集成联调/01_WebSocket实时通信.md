@@ -38,9 +38,20 @@
 ```json
 { "type": "stream_chunk", "conversation_id": 1, "persona": "study", "content": "这道题" }
 { "type": "stream_chunk", "conversation_id": 1, "persona": "study", "content": "考查的是" }
-{ "type": "stream_end", "conversation_id": 1, "message_id": 123, "persona": "study",
-  "actions": [{"action_key": "add_wrong_book", "label": "加入错题本"}],
-  "cards": []
+{ "type": "stream_end", "conversation_id": 1, "persona": "study",
+  "message": {
+    "id": 123,
+    "role": "assistant",
+    "persona": "study",
+    "agent_name": "tutor",
+    "content_type": "text",
+    "content": "这道题考查的是极限的基本公式……",
+    "payload": { "cards": [] },
+    "actions": [{"action_key": "add_wrong_book", "label": "加入错题本"}],
+    "images": [],
+    "is_proactive": false,
+    "created_at": "2026-03-14T10:30:00Z"
+  }
 }
 ```
 
@@ -67,7 +78,7 @@
 ### 4. 断线重连
 - 指数退避: 2s → 4s → 8s → 16s → 32s
 - 最多重连 5 次
-- 重连时使用当前有效 token
+- 若 access token 已过期或服务端返回鉴权失败，先调用 `/auth/refresh` 获取新 access token，再重连
 - 重连成功后重新订阅消息
 
 ### 5. 流式回复处理
@@ -75,11 +86,11 @@
 1. 发送消息后设置 `isStreaming = true`
 2. 收到 `stream_chunk` 时追加到 `streamingContent`
 3. 收到 `stream_end` 时：
-   - 创建完整 Message 对象
+   - 直接使用 `message` 字段中的完整 Message 对象
    - 添加至消息列表
    - 清空 `streamingContent`
    - 设置 `isStreaming = false`
-   - 处理 actions 和 cards
+   - 处理 `message.actions` 和 `message.payload.cards`
 
 ### 6. 主动消息处理
 前端收到 `care_remind` 时：

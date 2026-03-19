@@ -8,6 +8,7 @@
 - WebSocket: `ws://localhost:8000/ws?token=<jwt_token>`
 - 认证: JWT Bearer Token (Header: `Authorization: Bearer <token>`)
 - 内容类型: `application/json` (文件上传使用 `multipart/form-data`)
+- 业务时间语义: 当前版本统一以 `Asia/Shanghai` 作为业务时区；用户填写的 `wake_up/sleep/免打扰`、`snapshot_date`、`scheduled_date`、日报周报日期边界均按该时区计算；数据库内部 `DATETIME` 可使用 UTC 存储
 
 ---
 
@@ -17,7 +18,7 @@
 |------|------|------|------|
 | POST | /auth/register | 注册 | 否 |
 | POST | /auth/login | 登录 | 否 |
-| POST | /auth/refresh | 刷新token | 是(refresh_token) |
+| POST | /auth/refresh | 刷新token | 否（请求体传 refresh_token） |
 | GET | /auth/me | 获取当前用户信息 | 是 |
 | PUT | /auth/password | 修改密码 | 是 |
 
@@ -27,6 +28,14 @@
 { "username": "string", "password": "string" }
 // Response.data
 { "access_token": "string", "refresh_token": "string", "token_type": "bearer", "expires_in": 3600 }
+```
+
+### POST /auth/refresh
+```json
+// Request
+{ "refresh_token": "string" }
+// Response.data
+{ "access_token": "string", "token_type": "bearer", "expires_in": 3600 }
 ```
 
 ---
@@ -74,6 +83,12 @@
 | POST | /chat/conversations/{id}/action | 执行消息可选动作 |
 
 ### WebSocket 消息发送
+
+约定：
+- `stream_chunk` 只负责流式文本片段；
+- `stream_end` 必须返回完整持久化消息对象，前端不得自行猜测最终消息结构；
+- 凡需写入聊天记录的服务端主动推送，推荐返回同样结构的完整 `message` 对象。
+
 ```json
 // 客户端 → 服务端
 {
@@ -93,12 +108,22 @@
 {
   "type": "stream_end",
   "conversation_id": 1,
-  "message_id": 123,
-  "actions": [
-    { "action_key": "add_wrong_book", "label": "加入错题本" },
-    { "action_key": "add_review", "label": "加入并安排复习" }
-  ],
-  "cards": []
+  "message": {
+    "id": 123,
+    "role": "assistant",
+    "persona": "study",
+    "agent_name": "tutor",
+    "content_type": "text",
+    "content": "这道题考查的是极限的基本公式……",
+    "payload": { "cards": [] },
+    "actions": [
+      { "action_key": "add_wrong_book", "label": "加入错题本" },
+      { "action_key": "add_review", "label": "加入并安排复习" }
+    ],
+    "images": [],
+    "is_proactive": false,
+    "created_at": "2026-03-14T10:30:00Z"
+  }
 }
 ```
 

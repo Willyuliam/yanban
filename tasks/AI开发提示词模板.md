@@ -22,6 +22,7 @@
 | 占位符 | 对应文件 |
 |-------|---------|
 | `{{README}}` | tasks/00_项目总纲与公共约定/README.md |
+| `{{实现补充规范}}` | tasks/00_项目总纲与公共约定/实现补充规范.md |
 | `{{数据库表结构}}` | tasks/00_项目总纲与公共约定/数据库表结构总览.md |
 | `{{API接口规范}}` | tasks/00_项目总纲与公共约定/API接口规范.md |
 | `{{任务文件}}` | tasks/ 下你要实现的那个任务 .md |
@@ -45,6 +46,11 @@
 {{README}}
 
 
+## 实现补充规范（必须遵守，用于补齐协议、幂等、降级与体验细节）
+
+{{实现补充规范}}
+
+
 ## 数据库表结构（严格遵守，不可自行新增或修改字段）
 
 {{数据库表结构}}
@@ -55,9 +61,10 @@
 {{任务文件}}
 
 
-## 依赖模块接口参考（只读，不要修改这些模块的代码）
+## 依赖模块接口参考（默认只读，不要随意修改这些模块的业务逻辑）
 
 以下是本任务依赖的其他模块的接口定义。你只需要了解它们提供了什么方法，在你的代码中通过 import 调用即可，不要重新实现它们。
+如为完成路由注册、启动挂载、统一导出或共享类型接线所必需，可以修改公共入口文件，但不要改依赖模块的核心业务逻辑。
 
 ### 依赖模块 1
 
@@ -70,7 +77,7 @@
 
 ## 开发规范
 
-1. 严格按照"本模块负责的文件"列表创建文件，不要创建列表之外的文件
+1. 优先按照"本模块负责的文件"列表创建业务文件；如为完成路由注册、启动挂载、统一导出所必需，可额外修改公共接线文件（如 `app/api/v1/router.py`、`app/main.py`、`app/models/__init__.py`）
 2. SQLAlchemy 模型已在 04_数据库模型与迁移 中统一定义，不要重复定义模型类，直接 from app.models.xxx import XxxModel
 3. 依赖其他服务时通过构造函数注入：
    class MyService:
@@ -81,7 +88,7 @@
 5. 所有 API 返回统一格式：{"code": 0, "message": "success", "data": {...}}
 6. 分页接口返回：{"items": [...], "total": N, "page": N, "page_size": N}
 7. 需认证的接口用 current_user = Depends(get_current_user)
-8. 所有时间使用 UTC
+8. 时间语义规则：数据库 `DATETIME` 使用 UTC 存储；业务日期、提醒、免打扰、`scheduled_date`、`snapshot_date`、日报周报边界按 `APP_TIMEZONE=Asia/Shanghai` 计算
 9. 异步优先：数据库操作和外部调用全部 async/await
 10. 不要写测试文件
 11. 不要写死示例数据、Mock 数据或 TODO 占位，所有逻辑必须真正实现
@@ -109,6 +116,11 @@
 {{README}}
 
 
+## 实现补充规范（必须遵守，用于补齐协议、幂等、降级与体验细节）
+
+{{实现补充规范}}
+
+
 ## API 接口规范（前端调用后端的唯一契约）
 
 {{API接口规范}}
@@ -126,7 +138,7 @@
 
 ## 开发规范
 
-1. 严格按照"本任务负责的文件"列表创建文件，不要创建列表之外的文件
+1. 优先按照"本任务负责的文件"列表创建业务文件；如为完成路由接线、共享类型、Mock 支撑所必需，可额外修改 `src/router/index.tsx`、共享 `types`、`src/services/mock/*`
 2. 技术栈：React 18 + TypeScript + Ant Design + Zustand + Vite
 3. 桌面端 Electron 主进程放 desktop/electron/，渲染进程放 desktop/src/
 4. 管理后台放 admin/src/
@@ -134,13 +146,13 @@
 6. 状态管理用 Zustand，store 放 src/store/
 7. API 调用封装在 src/services/api/，每个模块一个文件
 8. 类型定义放 src/types/
-9. API 层必须同时提供 Mock 和真实实现，通过 VITE_USE_MOCK 环境变量切换：
+9. API 层必须同时提供 Mock 和真实实现，通过 VITE_USE_MOCK 环境变量切换；若任务文件未单列 mock 文件，允许在 `src/services/mock/` 下新增对应 mock：
    const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
    export async function getXxx() {
-     if (USE_MOCK) return mockData;
+     if (USE_MOCK) return mockData.data;
      return httpClient.get('/api/v1/xxx');
    }
-10. Mock 数据结构必须严格遵守 API 接口规范中的 Response 格式
+10. Mock 文件内部数据结构必须严格遵守 API 接口规范中的 `ApiResponse` 格式，但 API 函数对外返回值必须与真实请求保持一致（即返回 `data` 部分）
 11. WebSocket 使用脚手架中已有的客户端封装
 12. 布局和交互以任务文件中的 ASCII 图和交互描述为准
 13. AI 生成的内容（关怀文案、推荐理由等）直接展示后端返回值，不要前端写死
@@ -165,6 +177,11 @@
 ## 项目背景
 
 {{README}}
+
+
+## 实现补充规范
+
+{{实现补充规范}}
 
 
 ## API 接口规范
@@ -219,6 +236,11 @@
 （粘贴 README.md 全文）
 
 
+## 实现补充规范（必须遵守）
+
+（粘贴 实现补充规范.md 全文）
+
+
 ## 数据库表结构（严格遵守，不可自行新增或修改字段）
 
 （粘贴 数据库表结构总览.md 全文）
@@ -229,7 +251,7 @@
 （粘贴 08_错题本服务.md 全文）
 
 
-## 依赖模块接口参考（只读，不要修改这些模块的代码）
+## 依赖模块接口参考（默认只读，不要随意修改这些模块的业务逻辑）
 
 以下是本任务依赖的其他模块的接口定义。你只需要了解它们提供了什么方法，在你的代码中通过 import 调用即可，不要重新实现它们。
 
@@ -240,14 +262,14 @@
 
 ## 开发规范
 
-1. 严格按照"本模块负责的文件"列表创建文件，不要创建列表之外的文件
+1. 优先按照"本模块负责的文件"列表创建业务文件；如为完成路由注册、启动挂载、统一导出所必需，可额外修改公共接线文件（如 `app/api/v1/router.py`、`app/main.py`、`app/models/__init__.py`）
 2. SQLAlchemy 模型已统一定义，直接 from app.models.xxx import XxxModel
 3. 依赖其他服务时通过构造函数注入
 4. API 路由注册在 app/api/v1/ 下
 5. 所有 API 返回统一格式：{"code": 0, "message": "success", "data": {...}}
 6. 分页接口返回：{"items": [...], "total": N, "page": N, "page_size": N}
 7. 需认证的接口用 current_user = Depends(get_current_user)
-8. 所有时间使用 UTC
+8. 时间语义规则：数据库 `DATETIME` 使用 UTC 存储；业务日期、提醒、免打扰、`scheduled_date`、`snapshot_date`、日报周报边界按 `APP_TIMEZONE=Asia/Shanghai` 计算
 9. 异步优先：async/await
 10. 不要写测试文件
 11. 不要写死示例数据或 TODO 占位，所有逻辑必须真正实现
