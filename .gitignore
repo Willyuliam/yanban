@@ -1,0 +1,15 @@
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor files
+.idea/
+*.swp
+*.swo
+*~
+
+# Temp and backup files
+*.tmp
+*.temp
+*.bak
